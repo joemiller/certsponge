@@ -1,3 +1,5 @@
+version: 2
+
 project_name: certsponge
 
 builds:
@@ -22,7 +24,7 @@ builds:
       - arm
       - arm64
     goarm:
-      - ""
+      - 5
     ignore:
       - goos: darwin
         goarch: 386
@@ -32,22 +34,24 @@ builds:
 archives:
   # binary-only releases - all platforms
   - id: binaries
-    format: binary
+    formats: [binary]
     name_template: "{{ .ProjectName }}_{{ .Os }}_{{ .Arch }}"
   # archive releases containing: binary, readme, and license. tarballs (macos, linux), zip (windows)
   - id: archives
-    name_template: "{{ .ProjectName }}_{{ .Os }}_{{ .Arch }}"
-    replacements:
-      386: i386
+    name_template: >-
+      {{ .ProjectName }}_
+      {{- .Os }}_
+      {{- if eq .Arch "386" }}i386
+      {{- else }}{{ .Arch }}{{ end }}
     format_overrides:
       - goos: windows
-        format: zip
+        formats: [zip]
 
 checksum:
   name_template: "checksums.txt"
 
 snapshot:
-  name_template: "{{ .Tag }}-next"
+  version_template: "{{ .Tag }}-next"
 
 changelog:
   sort: asc
@@ -59,19 +63,6 @@ changelog:
       - "ci skip"
       - Merge pull request
       - Merge branch
-
-brews:
-  - ids:
-      - archives
-    tap:
-      owner: joemiller
-      name: homebrew-taps
-    commit_author:
-      name: joe miller
-      email: certsponge@joemiller.me
-    folder: Formula
-    homepage: "https://github.com/joemiller/certsponge"
-    description: Utility for splitting Vault's PKI output into one or more files containing the private key, certificate, and CA data
 
 dockers:
   # primary docker image for amd64 arch
@@ -103,7 +94,7 @@ dockers:
       - certsponge
     goos: linux
     goarch: arm
-    goarm: ""
+    goarm: 5
     image_templates:
       - "ghcr.io/joemiller/certsponge:{{ .Tag }}-arm" # v1.0.0
       - "ghcr.io/joemiller/certsponge:v{{ .Major }}-arm" # v1
@@ -123,14 +114,19 @@ nfpms:
       - rpm
     overrides:
       rpm:
-        file_name_template: "{{ .ProjectName }}-{{ .Version }}-{{ .Arch }}"
-        replacements:
-          amd64: x86_64
-          386: i686
-          arm: armhfp
-          arm64: aarch64
+        file_name_template: >-
+          {{ .ProjectName }}-
+          {{- .Version }}-
+          {{- if eq .Arch "amd64" }}x86_64
+          {{- else if eq .Arch "386" }}i686
+          {{- else if eq .Arch "arm" }}armhfp
+          {{- else if eq .Arch "arm64" }}aarch64
+          {{- else }}{{ .Arch }}{{ end }}
       deb:
-        file_name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
-        replacements:
-          386: i386
-          arm: armel
+        file_name_template: >-
+          {{ .ProjectName }}_
+          {{- .Version }}_
+          {{- .Os }}_
+          {{- if eq .Arch "386" }}i386
+          {{- else if eq .Arch "arm" }}armel
+          {{- else }}{{ .Arch }}{{ end }}
